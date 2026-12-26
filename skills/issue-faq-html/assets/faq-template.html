@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}} · 问题分析与修复说明</title>
+<style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5;
+      --color-ink: #2d3142;
+      --color-muted: #4f5d75;
+      --color-soft: #5a6580;
+      --color-rule: rgba(45,49,66,0.12);
+      --color-accent: #bf4520;
+      --font-sans: 'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', 'Noto Serif SC', 'SimSun', serif;
+      --font-mono: 'Geist Mono', ui-monospace, 'Consolas', monospace;
+    }
+    body { font-family: var(--font-sans); color: var(--color-ink); background: var(--color-paper); min-height: 100vh; padding: 3rem 2rem 4rem; }
+    .frame { width: 100%; max-width: 1120px; min-width: 0; margin: 0 auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.75rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.75rem, 3vw + 1rem, 2rem); line-height: 1.15; font-weight: 400; letter-spacing: -0.02em; margin-bottom: 0.6rem; }
+    .meta { font-family: var(--font-mono); font-size: 0.78rem; color: var(--color-soft); margin-bottom: 1.2rem; line-height: 1.6; }
+    nav.toc { font-size: 0.88rem; margin-bottom: 2rem; line-height: 1.9; }
+    nav.toc a { color: var(--color-muted); margin-right: 1rem; }
+    .section + .section { margin-top: 2.25rem; padding-top: 2rem; border-top: 1px solid var(--color-rule); }
+    .section h2 { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.85rem; }
+    .section h3 { font-size: 0.95rem; font-weight: 600; margin: 1.2rem 0 0.45rem; }
+    .section h4 { font-size: 0.9rem; font-weight: 600; margin: 0.9rem 0 0.35rem; color: var(--color-muted); }
+    .section p, .section li { font-size: 1rem; line-height: 1.7; }
+    .section p + p { margin-top: 0.75rem; }
+    .section ul, .section ol { margin: 0.5rem 0 0 1.2rem; }
+    .section li + li { margin-top: 0.4rem; }
+    .section code { font-family: var(--font-mono); font-size: 0.82em; }
+    .lede { background: rgba(191,69,32,0.06); border: 1px solid rgba(191,69,32,0.28); border-left: 3px solid var(--color-accent); border-radius: 6px; padding: 0.9rem 1.1rem; margin-bottom: 1rem; }
+    .lede p { font-size: 0.98rem; }
+    .change { background: #fff; border: 1px solid var(--color-rule); border-radius: 6px; padding: 1.1rem 1.2rem 1.2rem; margin-top: 1rem; }
+    .change h3 { margin-top: 0; }
+    .loc { font-family: var(--font-mono); font-size: 0.74rem; color: var(--color-soft); margin-bottom: 0.4rem; word-break: break-all; }
+    pre { font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.55; background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: 4px; padding: 0.75rem 0.85rem; margin: 0.6rem 0; overflow-x: auto; white-space: pre; }
+    pre.del { border-left: 3px solid var(--color-soft); }
+    pre.add { border-left: 3px solid var(--color-accent); }
+    pre.chain { border-left: 3px solid var(--color-muted); background: #fafafa; }
+    table.ledger { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.84rem; background: #fff; border: 1px solid var(--color-rule); border-radius: 6px; overflow: hidden; }
+    table.ledger th, table.ledger td { border-bottom: 1px solid var(--color-rule); padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; line-height: 1.55; }
+    table.ledger th { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); background: rgba(45,49,66,0.03); }
+    table.ledger td code { font-size: 0.76rem; }
+    table.ledger tr:last-child td { border-bottom: none; }
+    table.ledger tr.group td { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; color: var(--color-muted); background: rgba(45,49,66,0.03); }
+    .diagram-container { width: 100%; overflow-x: auto; margin-top: 1rem; }
+    .diagram-container:focus-visible { outline: 2px solid var(--color-muted); outline-offset: 4px; }
+    .diagram-container svg { display: block; height: auto; }
+    .scroll-hint { display: none; margin: 0.7rem 0 0; font-size: 0.8125rem; color: var(--color-muted); }
+    .caption { margin-top: 0.6rem; font-size: 0.9rem; color: var(--color-muted); line-height: 1.6; }
+    @media (max-width: 800px) { body { padding: 2rem 1rem 3rem; } .scroll-hint { display: block; } }
+    @media print { .diagram-container { overflow-x: visible; } .diagram-container svg { min-width: 0; } }
+
+svg text{font-family:var(--font-sans);fill:#2d3142} .diagram-container svg{width:100%;min-width:960px} .ledger-wrap{overflow-x:auto} td{overflow-wrap:anywhere} a{color:#2e5aa8} .meta{overflow-wrap:anywhere} @media print{body{padding:12mm}.diagram-container svg{min-width:0} .change,figure{break-inside:avoid} nav{display:none}}
+.section code{overflow-wrap:anywhere}.ledger-wrap{width:100%;min-width:0}.ledger{min-width:680px}@media print{.ledger-wrap{overflow:visible}.ledger{min-width:0}}</style>
+</head><body><main class="frame">
+<p class="eyebrow">{{EYEBROW}}</p>
+<h1>{{HEADING}}</h1>
+<p class="meta">{{VERIFIED_METADATA}}</p>
+<nav class="toc" aria-label="目录"><a href="#problem">问题与日志</a><a href="#cause">逐项分析</a><a href="#delta">修改对比</a><a href="#implementation">修复实现</a><a href="#validation">验证结果</a><a href="#limits">边界与回归建议</a></nav>
+<section class="section" id="problem"><h2>01 / 问题与错误日志</h2>
+<div class="lede"><p>{{SUMMARY}}</p></div>
+<!-- Per P item: stable ID + heading, trigger/expected/actual, verified log location,
+     original excerpt with context, then field interpretation. Missing evidence stays explicit. -->
+{{PROBLEM_EVIDENCE_HTML}}
+</section>
+<section class="section" id="cause"><h2>02 / 逐项分析与根因</h2>
+<!-- Per P item: h3 + ordered evidence-based steps (observation, code, failure condition,
+     conclusion/uncertainty). Reference its log anchor. Preserve material diagnostic revisions.
+     Optional accessible inline SVG + caption supplements, rather than replaces, the steps. -->
+{{ANALYSIS_STEPS_AND_DIAGRAMS_HTML}}
+</section>
+<section class="section" id="delta"><h2>03 / 修改对比（文件 · 行号 / 方法）</h2>
+<p>{{CHANGE_SCOPE}}</p>
+<!-- Only actual changed files; P links connect each behavior change to its evidence.
+     If nothing was implemented, omit the empty table and state that explicitly. -->
+<div class="ledger-wrap"><table class="ledger"><thead><tr><th scope="col">对应问题</th><th scope="col">文件 / 工程相对路径</th><th scope="col">行号 / 方法</th><th scope="col">修改前</th><th scope="col">修改后</th></tr></thead><tbody>
+{{CHANGE_ROWS_HTML}}
+</tbody></table></div>
+</section>
+<section class="section" id="implementation"><h2>04 / 修复实现</h2>
+<!-- Per .change card: referenced P/error, exact method and before/after behavior,
+     applicable branches and failure handling, why this changes the failure condition.
+     Use bullet points and essential code; label proposals and pseudocode explicitly. -->
+{{IMPLEMENTATION_CARDS_HTML}}
+</section>
+<section class="section" id="validation"><h2>05 / 验证结果</h2>
+<!-- Use 验证状态 as the heading if no runtime results exist. For each P item, give the
+     scenario, execution status, actual result/evidence and limits. Never invent success. -->
+{{VALIDATION_EVIDENCE_HTML}}
+</section>
+<section class="section" id="limits"><h2>06 / 验证边界与后续回归</h2>
+{{LIMITS_AND_REGRESSION_HTML}}
+<p class="caption">离线单文件 HTML · 系统字体回退 · 图示中的省略与合并见各图说明。</p>
+</section>
+</main></body></html>

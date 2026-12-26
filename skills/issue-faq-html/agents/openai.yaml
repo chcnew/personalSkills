@@ -1,0 +1,4 @@
+interface:
+  display_name: "问题修复图文说明"
+  short_description: "按问题分点对应错误日志、分析依据、具体修改与验证状态，生成离线 HTML"
+  default_prompt: "使用 $issue-faq-html，按问题分点说明报错出处与日志原文、定位步骤及依据、对应修改和验证状态，生成沿用 FAQ 11 版式的离线 HTML。"
